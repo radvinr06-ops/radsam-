@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Radsam | صنایع چوب</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
+        body { font-family: 'Vazirmatn', sans-serif; margin: 0; padding: 0; color: #3e2723; overflow-x: hidden; background-color: #d7ccc8; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" opacity="0.15"><text x="20" y="50" font-size="40">🪚</text><text x="90" y="100" font-size="40">🔨</text><text x="50" y="140" font-size="40">📏</text></svg>'), repeating-linear-gradient(45deg, rgba(93, 64, 55, 0.05) 25%, transparent 25%, transparent 75%, rgba(93, 64, 55, 0.05) 75%, rgba(93, 64, 55, 0.05)); background-size: 150px 150px, 20px 20px; background-attachment: fixed; }
+        header { background-color: #5d4037; color: #fff; padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3); position: relative; z-index: 2000;}
+        .menu-btn { font-size: 30px; cursor: pointer; color: white; margin-left: 15px; user-select: none; }
+        .sidebar { height: 100%; width: 250px; position: fixed; top: 0; right: -250px; background-color: #fdfaf6; box-shadow: -2px 0 5px rgba(0,0,0,0.5); transition: 0.3s; z-index: 3000; padding-top: 60px; border-left: 4px solid #5d4037; overflow-y: auto; }
+        .sidebar.open { right: 0; }
+        .close-btn { position: absolute; top: 10px; left: 15px; font-size: 30px; cursor: pointer; color: #5d4037; font-weight: bold;}
+        .sidebar-item { padding: 15px 20px; cursor: pointer; font-size: 18px; font-weight: bold; color: #5d4037; border-bottom: 1px solid #ddd; transition: 0.2s; display: flex; align-items: center; justify-content: space-between; }
+        .sidebar-item:hover { background-color: #e0d6cc; }
+        .submenu { display: none; padding-right: 20px; background-color: #eee;}
+        .submenu-item { display: block; padding: 12px 20px; text-decoration: none; color: #3e2723; font-weight: bold; border-bottom: 1px solid #ddd; cursor: pointer; }
+        .submenu-item:hover { background-color: #d7ccc8; }
+        .red-dot { width: 12px; height: 12px; background-color: #e74c3c; border-radius: 50%; display: inline-block; box-shadow: 0 0 5px rgba(231, 76, 60, 0.8); }
+        .logo-container { width: 70px; height: 70px; border-radius: 10px; background: linear-gradient(135deg, #8d6e63, #5d4037); border: 3px solid #fff; overflow: hidden; display: flex; justify-content: center; align-items: center; margin-left: 20px; }
+        .logo-text-rs { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: #f4f1ea; letter-spacing: 1px; }
+        .header-text { flex-grow: 1; text-align: center; }
+        .header-text h1 { margin: 0; font-family: 'Playfair Display', serif; font-size: 36px; letter-spacing: 3px; color: #ffb36b; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+        .header-text p { margin: 5px 0 0; font-size: 14px; color: #d7ccc8; }
+        .hero { text-align: center; padding: 60px 20px; color: white; background: linear-gradient(rgba(93, 64, 55, 0.8), rgba(93, 64, 55, 0.8)), url('https://images.unsplash.com/photo-1587334207403-20201b633311?q=80&w=1000&auto=format&fit=crop'); background-size: cover; background-position: center; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        .hero h2 { font-size: 32px; margin-top: 0; }
+        .gallery { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding: 40px 20px; min-height: 80px; }
+        .empty-message { text-align: center; color: #5d4037; font-size: 16px; font-weight: bold; padding: 40px 20px; width: 100%; background: rgba(255,255,255,0.5); border-radius: 10px; border: 2px dashed #8d6e63; }
+        .product { background: #fff; border-radius: 10px; width: 250px; padding: 15px; box-shadow: 0 6px 12px rgba(0,0,0,0.2); text-align: center; border: 2px solid #8d6e63; }
+        .product-img-box { width: 100%; height: 180px; border-radius: 8px; overflow: hidden; background-color: #eee; position: relative; margin-bottom: 10px;}
+        .product-img-box img { width: 100%; height: 100%; object-fit: cover; position: absolute; top:0; left:0; }
+        .product h3 { margin: 10px 0; color: #5d4037; }
+        .btn-group { display: flex; flex-direction: column; gap: 5px; }
+        .manage-btn { background-color: #ff9f43; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-family: 'Vazirmatn'; width: 100%; font-weight: bold; }
+        .edit-group-btn { background-color: #3498db; }
+        .add-group-container { text-align: center; padding: 20px 20px 0 20px; display: none; }
+        .add-group-btn { background-color: #5d4037; color: white; border: 2px dashed #fff; padding: 15px 30px; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; font-family: 'Vazirmatn'; box-shadow: 0 4px 6px rgba(0,0,0,0.3);}
+        .save-container { text-align: center; margin: 20px; display: none; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap; }
+        .btn-save { background-color: #00b894; color: white; border: none; padding: 12px 25px; border-radius: 8px; font-family: 'Vazirmatn'; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: 0.2s;}
+        .btn-undo { background-color: #e74c3c; color: white; border: none; padding: 12px 25px; border-radius: 8px; font-family: 'Vazirmatn'; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.2); transition: 0.2s;}
+        .save-msg { display: none; padding: 10px 20px; border-radius: 8px; font-family: 'Vazirmatn'; font-weight: bold; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 9999; }
+        .modal-content { background: #fdfaf6; padding: 20px; border-radius: 10px; width: 90%; max-width: 400px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .modal-content h2 { margin-top: 0; color: #5d4037; }
+        .modal-content input, .modal-content textarea { width: 100%; padding: 12px; margin: 15px 0; border: 2px solid #5d4037; border-radius: 8px; font-family: 'Vazirmatn'; font-size: 16px; box-sizing: border-box; }
+        .modal-content button { display: block; width: 100%; padding: 12px; margin: 8px 0; border: none; border-radius: 5px; color: white; cursor: pointer; font-family: 'Vazirmatn'; font-weight: bold;}
+        .chat-bubble { padding: 10px 15px; border-radius: 15px; margin-bottom: 10px; max-width: 80%; width: fit-content; }
+        .chat-bubble.user { background-color: #d1ecf1; color: #0c5460; align-self: flex-end; margin-left: auto; border-bottom-left-radius: 0; }
+        .chat-bubble.admin { background-color: #d4edda; color: #155724; align-self: flex-start; margin-right: auto; border-bottom-right-radius: 0; }
+        .fullpage-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #d7ccc8; z-index: 400; overflow-y: auto; flex-direction: column;}
+        .fullpage-header { background: #5d4037; color: white; padding: 15px 20px; display: flex; align-items: center; gap: 15px; position: sticky; top: 0; z-index: 10; box-shadow: 0 2px 5px rgba(0,0,0,0.3);}
+        .back-btn { font-size: 28px; cursor: pointer; color: white; font-weight: bold; padding: 5px 10px; background: rgba(255,255,255,0.2); border-radius: 50%; line-height:1;}
+        .fullpage-body { padding: 20px; display: flex; flex-direction: column; gap: 20px;}
+        .full-product-item { background: white; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; align-items: center; gap: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); border: 1px solid #ddd; }
+        .full-product-item img { width: 100%; max-height: 250px; object-fit: cover; border-radius: 10px; }
+        .full-product-info { font-size: 20px; font-weight: bold; color: #5d4037; margin-bottom: 5px; }
+        .full-product-price { font-size: 18px; color: #ff9f43; font-weight: bold; margin-bottom: 5px;}
+        .action-buttons { display: flex; gap: 10px; width: 100%; }
+        .action-btn { flex: 1; color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn'; font-size: 16px; font-weight: bold;}
+        .btn-edit { background: #3498db; }
+        .btn-del { background: #e74c3c; }
+        .add-prod-full-btn { background: #00d2a5; color: white; border: none; padding: 15px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: 'Vazirmatn'; text-align: center; width: 100%; margin-bottom: 10px;}
+        .crop-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); flex-direction: column; justify-content: center; align-items: center; z-index: 10000; color: white; }
+        .crop-box-wrapper { width: 280px; height: 280px; position: relative; margin-bottom: 20px;}
+        .crop-container { width: 100%; height: 100%; border: 2px dashed #fff; border-radius: 10px; overflow: hidden; position: relative; background: #222; touch-action: none;}
+        .crop-container img { position: absolute; transform-origin: center; max-width: none; pointer-events: none; user-select: none;}
+        .crop-handle { position: absolute; width: 20px; height: 20px; background: #00d2a5; border: 2px solid #fff; border-radius: 50%; z-index: 10;}
+        .handle-tl { top: -10px; left: -10px; cursor: nwse-resize; }
+        .handle-tr { top: -10px; right: -10px; cursor: nesw-resize; }
+        .handle-bl { bottom: -10px; left: -10px; cursor: nesw-resize; }
+        .handle-br { bottom: -10px; right: -10px; cursor: nwse-resize; }
+        .crop-actions button { padding: 12px 20px; border: none; border-radius: 8px; font-family: 'Vazirmatn'; font-weight: bold; color: white; margin: 0 5px;}
+        .contact-section { background-color: #4e342e; background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.1) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.1) 75%, rgba(0,0,0,0.1)); color: white; padding: 40px 20px; text-align: center; border-top: 3px dashed #8d6e63; font-family: 'Playfair Display', serif; }
+        .contact-section h2 { color: #ffb36b !important; font-size: 28px; }
+        .contact-section p { color: #d7ccc8; font-size: 18px; margin: 8px 0;}
+        footer { background-color: #3e2723; color: white; text-align: center; padding: 20px; font-family: 'Playfair Display', serif; font-size: 16px; }
+        footer h3 { margin: 5px 0; color: #d7ccc8; font-size: 22px; letter-spacing: 1px;}
+        footer p { margin: 5px 0; color: #a1887f;}
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 25px; border-radius: 8px; font-weight: bold; z-index: 99999; box-shadow: 0 4px 12px rgba(0,0,0,0.4); font-family: 'Vazirmatn'; }
+        .badge-new { background:#e74c3c; color:white; font-size:11px; padding:2px 8px; border-radius:10px; margin-right:6px; font-weight:bold; }
+    </style>
+</head>
+<body>
+    <!-- منوی کناری -->
+    <div class="sidebar" id="sidebar">
+        <span class="close-btn" onclick="closeMenu()">×</span>
+
+        <div class="sidebar-item" onclick="toggleSubmenu()">🛠️ پشتیبانی</div>
+        <div class="submenu" id="submenu">
+            <a href="tel:09138232060" class="submenu-item">📞 تماس با ما</a>
+            <div class="submenu-item" onclick="openMessageModal()">💬 ارسال پیام</div>
+            <div class="submenu-item" onclick="openMyMessages()">📬 پیام‌های من</div>
+        </div>
+
+        <div class="sidebar-item" id="ownerLoginBtn" onclick="openOwnerLogin()">
+            <span>🔑 ورود مالک</span>
+        </div>
+
+        <div class="sidebar-item" id="inboxBtn" onclick="openInbox()" style="display:none;">
+            <span>📥 پیام‌ها (مدیر)</span>
+            <span id="adminNotificationDot" class="red-dot" style="display:none;"></span>
+        </div>
+
+        <div class="sidebar-item" id="ownerLogoutBtn" onclick="logoutOwner()" style="display:none; background:#ffe0e0;">
+            <span>🚪 خروج از حالت مالک</span>
+        </div>
+    </div>
+
+    <header>
+        <div class="menu-btn" onclick="openMenu()">☰</div>
+        <div class="logo-container"><span class="logo-text-rs">RS</span></div>
+        <div class="header-text">
+            <h1>Radsam</h1>
+            <p>هنر اصیل چوب و صنایع دستی</p>
+        </div>
+    </header>
+
+    <section class="hero">
+        <h2>به دنیای چوب خوش آمدید</h2>
+        <p>ما در مجموعه Radsam با عشق و ظرافت، چوب‌های طبیعی را به آثار هنری بی‌نظیر تبدیل می‌کنیم.</p>
+    </section>
+
+    <section class="gallery" id="mainGallery"></section>
+    
+    <div class="add-group-container" id="addGroupContainer">
+        <button class="add-group-btn" onclick="showGroupNameModal()">➕ افزودن گروه (دسته) جدید به گالری</button>
+    </div>
+
+    <div class="save-container" id="saveContainer">
+        <button class="btn-save" onclick="saveState()">💾 ذخیره تغییرات</button>
+        <button class="btn-undo" onclick="undoSave()">↩️ لغو ذخیره</button>
+        <span id="saveMessage" class="save-msg"></span>
+    </div>
+
+    <section class="contact-section">
+        <h2>📞 ارتباط با ما</h2>
+        <p><strong>شماره تماس مستقیم:</strong> ۰۹۱۳۸۲۳۲۰۶۰</p>
+    </section>
+
+    <footer>
+        <h3>Radsam Collection</h3>
+        <p>سازنده سایت: رادوین رشیدی | شماره تماس: ۰۹۱۳۸۲۳۲۰۶۰</p>
+    </footer>
+    <!-- مودال ارسال پیام (کاربر) -->
+<div class="modal" id="messageModal">
+    <div class="modal-content">
+        <h2>ارسال پیام به پشتیبانی</h2>
+        <input type="text" id="senderName" placeholder="نام و نام خانوادگی شما...">
+        <textarea id="messageText" rows="4" placeholder="متن پیام شما..."></textarea>
+        <button onclick="sendMessage()" style="background-color: #00d2a5;">📤 ارسال پیام</button>
+        <button onclick="document.getElementById('messageModal').style.display='none'" style="background-color: #e74c3c;">❌ لغو</button>
+    </div>
+</div>
+
+<!-- مودال پیام‌های من (کاربر) -->
+<div class="modal" id="myMessagesModal">
+    <div class="modal-content" style="max-height: 80vh; overflow-y: auto; text-align: right;">
+        <h2 style="text-align: center;">📬 پیام‌های من</h2>
+        <input type="text" id="myMessagesName" placeholder="نام خود را وارد کنید..." onchange="loadMyMessages()">
+        <div id="myMessagesList" style="margin-top: 15px;"></div>
+        <button onclick="document.getElementById('myMessagesModal').style.display='none'" style="background-color: #888; margin-top: 15px;">❌ بستن</button>
+    </div>
+</div>
+
+<!-- مودال لیست پیام‌ها (مدیر) -->
+<div class="modal" id="inboxModal">
+    <div class="modal-content" style="max-height: 80vh; overflow-y: auto; text-align: right;">
+        <h2 style="text-align: center;">📥 لیست گفتگوها</h2>
+        <div id="inboxList"></div>
+        <button onclick="document.getElementById('inboxModal').style.display='none'" style="background-color: #888; margin-top: 15px;">❌ بستن</button>
+    </div>
+</div>
+
+<!-- مودال چت مدیر -->
+<div class="modal" id="adminChatModal">
+    <div class="modal-content" style="max-height: 80vh; display: flex; flex-direction: column; text-align: right;">
+        <h2 id="adminChatTitle" style="text-align: center; margin-bottom: 15px;">💬 گفتگو</h2>
+        <div id="adminChatList" style="flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; padding: 10px; background: #f9f9f9; border-radius: 8px; border: 1px solid #ddd;"></div>
+        <div style="margin-top: 15px; display: flex; gap: 10px;">
+            <input type="text" id="adminChatInput" placeholder="پاسخ خود را بنویسید..." style="flex-grow: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; margin: 0;">
+            <button onclick="sendAdminChat()" style="background-color: #00d2a5; width: auto; margin: 0; padding: 10px 20px;">📤</button>
+        </div>
+        <button onclick="deleteCurrentChat()" style="background-color: #e74c3c; margin-top: 10px;">🗑️ حذف این گفتگو</button>
+        <button onclick="document.getElementById('adminChatModal').style.display='none'" style="background-color: #888; margin-top: 8px;">❌ بستن</button>
+    </div>
+</div>
+
+<!-- مودال تمام محصولات -->
+<div class="fullpage-modal" id="productsFullpage">
+    <div class="fullpage-header">
+        <div class="back-btn" onclick="closeFullpage()">→</div>
+        <div class="fullpage-title" id="fullpageTitle" style="font-size: 20px; font-weight: bold;"></div>
+    </div>
+    <div class="fullpage-body" id="fullpageList"></div>
+    <div id="addNewProdForm" style="display:none; background: white; padding: 20px; border-top: 2px solid #5d4037; position: sticky; bottom: 0;">
+        <input type="text" id="fullNewProdName" placeholder="نام محصول جدید..." style="width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; font-family: 'Vazirmatn'; box-sizing: border-box;">
+        <input type="number" id="fullNewProdPrice" placeholder="قیمت محصول (تومان)..." style="width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; font-family: 'Vazirmatn'; box-sizing: border-box;">
+        <button style="background: #00d2a5; color: white; border: none; padding: 12px; border-radius: 8px; width: 100%; font-family: 'Vazirmatn'; font-weight: bold;" onclick="document.getElementById('fullAddProdImgInput').click()">📸 انتخاب عکس و ذخیره</button>
+        <button style="background: #888; color: white; border: none; padding: 10px; border-radius: 8px; width: 100%; margin-top: 10px; font-family: 'Vazirmatn';" onclick="hideAddProductForm()">انصراف</button>
+    </div>
+</div>
+
+<!-- مودال نام/قیمت -->
+<div class="modal" id="nameModal">
+    <div class="modal-content">
+        <h2 id="nameModalTitle"></h2>
+        <input type="text" id="nameInput">
+        <button onclick="submitName()" style="background-color: #00d2a5;">✅ تأیید</button>
+        <button onclick="closeNameModal()" style="background-color: #e74c3c;">❌ لغو</button>
+    </div>
+</div>
+
+<!-- مودال ویرایش گروه -->
+<div class="modal" id="editGroupModal">
+    <div class="modal-content">
+        <h2>ویرایش گروه</h2>
+        <input type="text" id="editGroupNameInput" style="width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 5px; font-family: 'Vazirmatn'; box-sizing: border-box;">
+        <button style="background-color: #3498db;" onclick="document.getElementById('editGroupImgInput').click()">🖼️ تغییر عکس گروه</button>
+        <button style="background-color: #e74c3c;" onclick="askDeleteGroup()">🗑️ حذف کل گروه</button>
+        <button style="background-color: #00d2a5;" onclick="saveGroupEdit()">💾 ذخیره تغییرات</button>
+        <button style="background-color: #888;" onclick="closeEditGroupModal()">❌ بستن</button>
+    </div>
+</div>
+
+<!-- مودال ورود مالک -->
+<div class="modal" id="ownerLoginModal">
+    <div class="modal-content">
+        <h2>🔑 ورود مالک</h2>
+        <p style="color:#666; font-size:14px;">برای دسترسی به پنل مدیریت، رمز عبور را وارد کنید.</p>
+        <input type="password" id="ownerPasswordInput" placeholder="رمز عبور..." inputmode="numeric" onkeypress="if(event.key==='Enter') submitOwnerPassword()">
+        <button onclick="submitOwnerPassword()" style="background-color: #00d2a5;">✅ ورود</button>
+        <button onclick="document.getElementById('ownerLoginModal').style.display='none'" style="background-color: #888;">❌ لغو</button>
+    </div>
+</div>
+
+<!-- مودال برش عکس -->
+<div class="crop-modal" id="cropModal">
+    <div class="crop-box-wrapper">
+        <div class="crop-container" id="cropContainer"><img id="cropImage" src=""></div>
+        <div class="crop-handle handle-tl"></div>
+        <div class="crop-handle handle-tr"></div>
+        <div class="crop-handle handle-bl"></div>
+        <div class="crop-handle handle-br"></div>
+    </div>
+    <div class="crop-actions">
+        <button style="background: #00d2a5;" onclick="saveCrop()">ذخیره</button>
+        <button style="background: #e74c3c;" onclick="closeCropper()">انصراف</button>
+    </div>
+</div>
+
+<!-- مودال تأیید حذف -->
+<div class="modal" id="deleteModal">
+    <div class="modal-content">
+        <h2>حذف</h2>
+        <p>آیا از حذف مطمئن هستید؟</p>
+        <button onclick="executeDelete()" style="background-color: #e74c3c;">🗑️ بله، حذف کن</button>
+        <button onclick="closeDeleteModal()" style="background-color: #888;">❌ لغو</button>
+    </div>
+</div>
+
+<!-- ورودی‌های فایل مخفی -->
+<input type="file" id="productUploadInput" accept="image/*" style="display:none" onchange="openCropper(this, 'new_group_img')">
+<input type="file" id="newGroupProdUploadInput" accept="image/*" style="display:none" onchange="openCropper(this, 'new_group_prod_img')">
+<input type="file" id="fullAddProdImgInput" accept="image/*" style="display:none" onchange="openCropper(this, 'add_prod_img')">
+<input type="file" id="editProdImgInput" accept="image/*" style="display:none" onchange="openCropper(this, 'edit_prod_img')">
+<input type="file" id="editGroupImgInput" accept="image/*" style="display:none" onchange="openCropper(this, 'edit_group_img')">
+<script>
+    // ============= متغیرهای سراسری =============
+    let db = {};   // ← خالی شروع می‌شود
+    let currentCat = "";
+    let uploadMode = "";
+    let currentCropImageData = "";
+    let tempGroupData = null;
+    let pendingAction = null;
+    let editingProductIndex = -1;
+    let editingGroupId = "";
+    let currentAdminMsgIndex = -1;
+
+    let scale = 1, lastScale = 1, startX = 0, startY = 0, currentX = 0, currentY = 0, lastX = 0, lastY = 0, initialDistance = 0, isDragging = false;
+
+    // ============= رمز مالک =============
+    const OWNER_PASSWORD = "1392";
+    let isOwnerMode = false;
+
+    (function initOwnerMode() {
+        if (sessionStorage.getItem('radsam_owner') === 'true') isOwnerMode = true;
+    })();
+
+    // ============= بارگذاری از localStorage =============
+    (function loadInitialData() {
+        try {
+            const savedDB = localStorage.getItem('radsam_history');
+            if (savedDB) {
+                const parsed = JSON.parse(savedDB);
+                db = (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+            } else {
+                db = {};
+            }
+        } catch (e) { console.error("خطا در بارگذاری داده‌ها:", e); db = {}; }
+    })();
+
+    // ============= Toast =============
+    function showToast(msg, color = '#333', duration = 2500) {
+        const t = document.createElement('div');
+        t.className = 'toast';
+        t.style.background = color;
+        t.innerText = msg;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), duration);
+    }
+
+    // ============= منو =============
+    function openMenu() { document.getElementById('sidebar').classList.add('open'); updateNotifications(); }
+    function closeMenu() { document.getElementById('sidebar').classList.remove('open'); }
+    function toggleSubmenu() {
+        const sub = document.getElementById('submenu');
+        sub.style.display = sub.style.display === 'block' ? 'none' : 'block';
+    }
+
+    // ============= حالت مالک =============
+    function openOwnerLogin() {
+        closeMenu();
+        document.getElementById('ownerPasswordInput').value = "";
+        document.getElementById('ownerLoginModal').style.display = 'flex';
+        setTimeout(() => document.getElementById('ownerPasswordInput').focus(), 200);
+    }
+
+    function submitOwnerPassword() {
+        const pass = document.getElementById('ownerPasswordInput').value.trim();
+        if (pass === OWNER_PASSWORD) {
+            isOwnerMode = true;
+            sessionStorage.setItem('radsam_owner', 'true');
+            document.getElementById('ownerLoginModal').style.display = 'none';
+            applyOwnerMode();
+            showToast("✅ خوش آمدید مالک عزیز", "#00b894");
+            setTimeout(() => { openInbox(); }, 600);
+        } else {
+            showToast("❌ رمز عبور اشتباه است", "#e74c3c");
+            document.getElementById('ownerPasswordInput').value = "";
+            document.getElementById('ownerPasswordInput').focus();
+        }
+    }
+
+    function logoutOwner() {
+        if (!confirm("آیا می‌خواهید از حالت مالک خارج شوید؟")) return;
+        isOwnerMode = false;
+        sessionStorage.removeItem('radsam_owner');
+        closeMenu();
+        applyOwnerMode();
+        showToast("🚪 از حالت مالک خارج شدید", "#888");
+    }
+
+    function applyOwnerMode() {
+        document.getElementById('ownerLoginBtn').style.display = isOwnerMode ? 'none' : 'flex';
+        document.getElementById('inboxBtn').style.display = isOwnerMode ? 'flex' : 'none';
+        document.getElementById('ownerLogoutBtn').style.display = isOwnerMode ? 'flex' : 'none';
+        document.getElementById('addGroupContainer').style.display = isOwnerMode ? 'block' : 'none';
+        document.getElementById('saveContainer').style.display = isOwnerMode ? 'flex' : 'none';
+        renderGallery();
+        if (document.getElementById('productsFullpage').style.display === 'flex' && currentCat && db[currentCat]) {
+            renderFullpageProducts();
+        }
+    }
+
+    // ============= پیام‌رسانی (کاربر) =============
+    function openMessageModal() {
+        document.getElementById('senderName').value = "";
+        document.getElementById('messageText').value = "";
+        document.getElementById('messageModal').style.display = 'flex';
+        closeMenu();
+    }
+
+    function sendMessage() {
+        const name = document.getElementById('senderName').value.trim();
+        const text = document.getElementById('messageText').value.trim();
+        if (!name || !text) { alert("لطفاً نام و متن پیام را وارد کنید."); return; }
+
+        const messages = getMessages();
+        messages.push({
+            id: "msg_" + Date.now(),
+            name: name,
+            text: text,
+            date: new Date().toLocaleString('fa-IR'),
+            timestamp: Date.now(),
+            replies: [],
+            userRead: true,
+            adminRead: false
+        });
+
+        // ← ذخیره فوری بدون هیچ دکمه‌ای
+        localStorage.setItem('radsam_inbox', JSON.stringify(messages));
+        localStorage.setItem('radsam_current_user', name);
+        updateNotifications();
+
+        alert("✅ پیام شما با موفقیت ذخیره و ارسال شد. به‌زودی بررسی می‌شود.");
+        document.getElementById('messageModal').style.display = 'none';
+    }
+
+    function getMessages() {
+        try { return JSON.parse(localStorage.getItem('radsam_inbox') || '[]'); } catch (e) { return []; }
+    }
+    function saveMessages(msgs) {
+        localStorage.setItem('radsam_inbox', JSON.stringify(msgs));
+        updateNotifications();
+    }
+
+    function updateNotifications() {
+        if (!isOwnerMode) {
+            const dot = document.getElementById('adminNotificationDot');
+            if (dot) dot.style.display = 'none';
+            return;
+        }
+        const messages = getMessages();
+        const adminUnread = messages.some(m => m.adminRead === false);
+        const dot = document.getElementById('adminNotificationDot');
+        if (dot) dot.style.display = adminUnread ? 'inline-block' : 'none';
+    }
+
+    // ============= پیام‌های کاربر =============
+    function openMyMessages() {
+        closeMenu();
+        const lastName = localStorage.getItem('radsam_current_user') || '';
+        document.getElementById('myMessagesName').value = lastName;
+        loadMyMessages();
+        document.getElementById('myMessagesModal').style.display = 'flex';
+    }
+
+    function loadMyMessages() {
+        const name = document.getElementById('myMessagesName').value.trim();
+        const list = document.getElementById('myMessagesList');
+        list.innerHTML = "";
+        if (!name) { list.innerHTML = "<p style='text-align:center;color:#888;'>نام خود را وارد کنید.</p>"; return; }
+        const messages = getMessages().filter(m => m.name === name);
+        if (messages.length === 0) { list.innerHTML = "<p style='text-align:center;color:#888;'>پیامی با این نام یافت نشد.</p>"; return; }
+        messages.forEach(msg => {
+            list.innerHTML += `<div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:10px;background:#fff;">
+                <div style="font-size:12px;color:#888;">${msg.date}</div>
+                <div class="chat-bubble user" style="margin-top:8px;"><strong>شما:</strong><br>${msg.text}</div>
+                ${(msg.replies || []).map(r => `<div class="chat-bubble admin" style="margin-top:8px;"><strong>${r.sender}:</strong><br>${r.text}<br><small style="color:#666;font-size:11px;">${r.date || ''}</small></div>`).join('')}
+            </div>`;
+        });
+    }
+
+    // ============= پیام‌ها (مدیر) =============
+    function openInbox() {
+        if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
+        closeMenu();
+        const messages = getMessages();
+        const list = document.getElementById('inboxList');
+        list.innerHTML = "";
+
+        if (messages.length === 0) {
+            list.innerHTML = "<p style='text-align:center; color:#888; padding:20px;'>هیچ پیامی وجود ندارد.<br><small style='color:#aaa;'>هر پیامی که مشتری بفرستد، به‌طور خودکار اینجا نمایش داده می‌شود.</small></p>";
+        } else {
+            const sorted = messages.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            sorted.forEach((msg) => {
+                const originalIndex = messages.indexOf(msg);
+                const unreadBadge = msg.adminRead === false ? '<span class="badge-new">جدید</span>' : '';
+                const unreadBorder = msg.adminRead === false ? 'border-right:4px solid #e74c3c;' : '';
+                list.innerHTML += `
+                    <div class="message-box-item" style="display:flex; align-items:center; justify-content:space-between; border: 1px solid #ddd; ${unreadBorder} padding: 12px; border-radius: 8px; margin-bottom: 10px; background: #fff;">
+                        <div style="cursor:pointer; flex:1; overflow:hidden;" onclick="openAdminChat(${originalIndex})">
+                            <h4 style="margin:0; color:#5d4037;">👤 ${msg.name} ${unreadBadge}</h4>
+                            <div style="font-size:13px; color:#666; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${msg.text}</div>
+                            <small style="color:#888;">${msg.date}</small>
+                        </div>
+                        <button onclick="deleteConversation(${originalIndex})" style="background:#e74c3c;color:white;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-family:'Vazirmatn';font-weight:bold;font-size:13px;margin-right:8px;">🗑️ حذف</button>
+                    </div>
+                `;
+            });
+        }
+        document.getElementById('inboxModal').style.display = 'flex';
+    }
+
+    function openAdminChat(index) {
+        if (!isOwnerMode) return;
+        currentAdminMsgIndex = index;
+        const messages = getMessages();
+        const msg = messages[index];
+        document.getElementById('adminChatTitle').innerText = "💬 گفتگو با " + msg.name;
+        msg.adminRead = true;
+        saveMessages(messages);
+        const list = document.getElementById('adminChatList');
+        list.innerHTML = `<div class="chat-bubble user"><strong>${msg.name}:</strong><br>${msg.text}</div>`;
+        (msg.replies || []).forEach(r => {
+            list.innerHTML += `<div class="chat-bubble admin"><strong>${r.sender}:</strong><br>${r.text}</div>`;
+        });
+        document.getElementById('inboxModal').style.display = 'none';
+        document.getElementById('adminChatModal').style.display = 'flex';
+    }
+
+    function sendAdminChat() {
+        if (!isOwnerMode) return;
+        const text = document.getElementById('adminChatInput').value.trim();
+        if (!text) return;
+        const messages = getMessages();
+        if (!messages[currentAdminMsgIndex].replies) messages[currentAdminMsgIndex].replies = [];
+        messages[currentAdminMsgIndex].replies.push({ sender: "پشتیبان", text, date: new Date().toLocaleString('fa-IR'), userRead: false });
+        messages[currentAdminMsgIndex].adminRead = true;
+        saveMessages(messages);
+        document.getElementById('adminChatInput').value = "";
+        openAdminChat(currentAdminMsgIndex);
+    }
+
+    function deleteConversation(index) {
+        if (!isOwnerMode) return;
+        if (!confirm("آیا از حذف این گفتگو مطمئن هستید؟")) return;
+        const messages = getMessages();
+        messages.splice(index, 1);
+        saveMessages(messages);
+        openInbox();
+        showToast("🗑️ گفتگو حذف شد", "#e74c3c");
+    }
+
+    function deleteCurrentChat() {
+        if (!isOwnerMode || currentAdminMsgIndex < 0) return;
+        if (!confirm("آیا از حذف این گفتگو مطمئن هستید؟")) return;
+        const messages = getMessages();
+        messages.splice(currentAdminMsgIndex, 1);
+        saveMessages(messages);
+        document.getElementById('adminChatModal').style.display = 'none';
+        currentAdminMsgIndex = -1;
+        showToast("🗑️ گفتگو حذف شد", "#e74c3c");
+    }
+          </script>
+          <script>
+    // ============= رندر گالری =============
+    function renderGallery() {
+        const gallery = document.getElementById('mainGallery');
+        gallery.innerHTML = "";
+        const keys = Object.keys(db);
+
+        // اگر هیچ گروهی وجود ندارد
+        if (keys.length === 0) {
+            const msg = isOwnerMode
+                ? "🪵 گالری خالی است. از دکمه «➕ افزودن گروه» پایین استفاده کنید تا اولین دسته را بسازید."
+                : "🪵 هنوز محصولی به گالری اضافه نشده است. لطفاً بعداً مراجعه کنید.";
+            gallery.innerHTML = `<div class="empty-message">${msg}</div>`;
+            return;
+        }
+
+        for (let id of keys) {
+            const cat = db[id];
+            const groupImg = cat.groupImg || (cat.products && cat.products[0] ? cat.products[0].img : '');
+            const editBtn = isOwnerMode
+                ? `<button class="manage-btn edit-group-btn" onclick="openEditGroupModal('${id}')">✏️ ویرایش گروه</button>`
+                : '';
+            gallery.innerHTML += `
+                <div class="product">
+                    <div class="product-img-box"><img src="${groupImg || ''}" alt="${cat.title}"></div>
+                    <h3>${cat.title}</h3>
+                    <div class="btn-group">
+                        <button class="manage-btn" onclick="openFullpage('${id}')">👁️ مشاهده محصولات</button>
+                        ${editBtn}
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    // ============= برش تصویر =============
+    const cropContainer = document.getElementById('cropContainer');
+    const cropImg = document.getElementById('cropImage');
+
+    cropContainer.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) { initialDistance = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
+        else if (e.touches.length === 1) { isDragging = true; startX = e.touches[0].clientX - lastX; startY = e.touches[0].clientY - lastY; }
+    }, { passive: false });
+
+    cropContainer.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 2) {
+            const currentDistance = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            if (initialDistance > 0) {
+                scale = lastScale * (currentDistance / initialDistance);
+                scale = Math.max(0.5, Math.min(scale, 5));
+                cropImg.style.transform = `translate(${currentX}px, ${currentY}px) scale(${scale})`;
+            }
+        } else if (e.touches.length === 1 && isDragging) {
+            currentX = e.touches[0].clientX - startX;
+            currentY = e.touches[0].clientY - startY;
+            cropImg.style.transform = `translate(${currentX}px, ${currentY}px) scale(${scale})`;
+        }
+    }, { passive: false });
+
+    cropContainer.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) lastScale = scale;
+        if (e.touches.length === 0) { isDragging = false; lastX = currentX; lastY = currentY; }
+    });
+
+    let mouseDown = false;
+    cropContainer.addEventListener('mousedown', (e) => {
+        mouseDown = true;
+        startX = e.clientX - lastX;
+        startY = e.clientY - lastY;
+    });
+    cropContainer.addEventListener('mousemove', (e) => {
+        if (!mouseDown) return;
+        currentX = e.clientX - startX;
+        currentY = e.clientY - startY;
+        cropImg.style.transform = `translate(${currentX}px, ${currentY}px) scale(${scale})`;
+    });
+    document.addEventListener('mouseup', () => { mouseDown = false; lastX = currentX; lastY = currentY; });
+    cropContainer.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        scale = Math.max(0.5, Math.min(scale + (e.deltaY < 0 ? 0.1 : -0.1), 5));
+        lastScale = scale;
+        cropImg.style.transform = `translate(${currentX}px, ${currentY}px) scale(${scale})`;
+    });
+
+    function openCropper(inputElement, mode) {
+        const file = inputElement.files[0];
+        if (!file) return;
+        uploadMode = mode;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            currentCropImageData = e.target.result;
+            cropImg.src = currentCropImageData;
+            scale = 1; lastScale = 1; currentX = 0; currentY = 0; lastX = 0; lastY = 0;
+            cropImg.style.transform = `translate(0px, 0px) scale(1)`;
+            document.getElementById('cropModal').style.display = 'flex';
+        };
+        reader.readAsDataURL(file);
+        setTimeout(() => { inputElement.value = ""; }, 100);
+    }
+
+    function getCroppedImage() {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = function() {
+                const canvas = document.createElement('canvas');
+                const size = 500;
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                const imgScale = scale;
+                const dx = currentX;
+                const dy = currentY;
+                ctx.fillStyle = "#222";
+                ctx.fillRect(0, 0, size, size);
+                ctx.save();
+                ctx.translate(size / 2, size / 2);
+                ctx.scale(imgScale, imgScale);
+                ctx.drawImage(img, -size / 2 + dx / imgScale, -size / 2 + dy / imgScale, size, size);
+                ctx.restore();
+                resolve(canvas.toDataURL('image/jpeg', 0.85));
+            };
+            img.src = currentCropImageData;
+        });
+    }
+
+    async function saveCrop() {
+        const croppedData = await getCroppedImage();
+
+        if (uploadMode === 'new_group_img' && tempGroupData) {
+            tempGroupData.groupImg = croppedData;
+            showNameModal("نام اولین محصول این گروه", "مثلاً: میز جلو مبلی", function(name) {
+                tempGroupData.prodName = name;
+                showPriceModal(function(price) {
+                    tempGroupData.prodPrice = price;
+                    document.getElementById('newGroupProdUploadInput').click();
+                });
+            });
+        }
+        else if (uploadMode === 'new_group_prod_img' && tempGroupData) {
+            const newId = "group_" + Date.now();
+            db[newId] = {
+                title: tempGroupData.title,
+                groupImg: tempGroupData.groupImg,
+                products: [{ name: tempGroupData.prodName, price: tempGroupData.prodPrice, img: croppedData }]
+            };
+            tempGroupData = null;
+            renderGallery();
+            saveState();
+            showToast("✅ گروه جدید اضافه شد", "#00b894");
+        }
+        else if (uploadMode === 'add_prod_img' && currentCat) {
+            const name = document.getElementById('fullNewProdName').value.trim();
+            const price = document.getElementById('fullNewProdPrice').value.trim();
+            if (!name) { alert("نام محصول را وارد کنید"); return; }
+            if (price && isNaN(price)) { alert("قیمت باید عدد باشد"); return; }
+            db[currentCat].products.push({ name, price, img: croppedData });
+            renderFullpageProducts();
+            hideAddProductForm();
+            saveState();
+            showToast("✅ محصول اضافه شد", "#00b894");
+        }
+        else if (uploadMode === 'edit_prod_img' && currentCat && editingProductIndex > -1) {
+            db[currentCat].products[editingProductIndex].img = croppedData;
+            renderFullpageProducts();
+            editingProductIndex = -1;
+            saveState();
+            showToast("✅ عکس محصول ویرایش شد", "#00b894");
+        }
+        else if (uploadMode === 'edit_group_img' && editingGroupId && db[editingGroupId]) {
+            db[editingGroupId].groupImg = croppedData;
+            renderGallery();
+            saveState();
+            showToast("✅ عکس گروه ویرایش شد", "#00b894");
+        }
+        closeCropper();
+    }
+
+    function closeCropper() {
+        document.getElementById('cropModal').style.display = 'none';
+        ['productUploadInput','newGroupProdUploadInput','fullAddProdImgInput','editProdImgInput','editGroupImgInput'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+        });
+    }
+
+    // ============= مودال نام/قیمت =============
+    function showNameModal(title, placeholder, callback) {
+        document.getElementById('nameModalTitle').innerText = title;
+        document.getElementById('nameInput').placeholder = placeholder;
+        document.getElementById('nameInput').value = "";
+        document.getElementById('nameInput').type = "text";
+        pendingAction = callback;
+        document.getElementById('nameModal').style.display = 'flex';
+    }
+
+    function showPriceModal(callback) {
+        document.getElementById('nameModalTitle').innerText = "قیمت محصول را وارد کنید (به تومان)";
+        document.getElementById('nameInput').placeholder = "مثلاً: 450000";
+        document.getElementById('nameInput').value = "";
+        document.getElementById('nameInput').type = "number";
+        pendingAction = callback;
+        document.getElementById('nameModal').style.display = 'flex';
+    }
+
+    function closeNameModal() {
+        document.getElementById('nameModal').style.display = 'none';
+        pendingAction = null;
+        if (tempGroupData && !tempGroupData.prodName) tempGroupData = null;
+    }
+
+    function submitName() {
+        const val = document.getElementById('nameInput').value.trim();
+        if (!val) { alert("لطفاً یک مقدار وارد کنید."); return; }
+        if (document.getElementById('nameInput').type === "number" && isNaN(Number(val))) {
+            alert("لطفاً یک عدد معتبر وارد کنید."); return;
+        }
+        document.getElementById('nameModal').style.display = 'none';
+        if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(val); }
+    }
+          </script>
+          <script>
+    // ============= مدیریت گروه =============
+    function showGroupNameModal() {
+        if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
+        showNameModal("نام گروه جدید", "مثلاً: میزهای چوبی", function(name) {
+            tempGroupData = { title: name };
+            document.getElementById('productUploadInput').click();
+        });
+    }
+
+    function openEditGroupModal(catId) {
+        if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
+        editingGroupId = catId;
+        document.getElementById('editGroupNameInput').value = db[catId].title;
+        document.getElementById('editGroupModal').style.display = 'flex';
+    }
+
+    function closeEditGroupModal() { document.getElementById('editGroupModal').style.display = 'none'; }
+
+    function saveGroupEdit() {
+        if (!isOwnerMode) return;
+        const newName = document.getElementById('editGroupNameInput').value.trim();
+        if (!newName) { alert("نام نمی‌تواند خالی باشد."); return; }
+        db[editingGroupId].title = newName;
+        renderGallery();
+        saveState();
+        closeEditGroupModal();
+        showToast("✅ نام گروه ویرایش شد", "#00b894");
+    }
+
+    function askDeleteGroup() {
+        if (!isOwnerMode) return;
+        pendingAction = function() {
+            delete db[editingGroupId];
+            renderGallery();
+            saveState();
+            closeEditGroupModal();
+            showToast("🗑️ گروه حذف شد", "#e74c3c");
+        };
+        document.getElementById('deleteModal').style.display = 'flex';
+    }
+
+    // ============= تمام محصولات =============
+    function openFullpage(catId) {
+        currentCat = catId;
+        document.getElementById('fullpageTitle').innerText = "تمام محصولات (" + db[catId].title + ")";
+        renderFullpageProducts();
+        hideAddProductForm();
+        document.getElementById('productsFullpage').style.display = 'flex';
+    }
+
+    function closeFullpage() { document.getElementById('productsFullpage').style.display = 'none'; }
+
+    function renderFullpageProducts() {
+        const list = document.getElementById('fullpageList');
+        list.innerHTML = "";
+
+        if (isOwnerMode) {
+            list.innerHTML += `<button class="add-prod-full-btn" onclick="showAddProductForm()">➕ افزودن محصول جدید</button>`;
+        }
+
+        if (!db[currentCat] || !db[currentCat].products || db[currentCat].products.length === 0) {
+            list.innerHTML += `<div class="empty-message">هنوز محصولی در این گروه نیست.</div>`;
+            return;
+        }
+
+        db[currentCat].products.forEach((p, index) => {
+            const actionButtons = isOwnerMode ? `
+                <div class="action-buttons">
+                    <button class="action-btn btn-edit" onclick="openEditProductModal(${index})">✏️ ویرایش</button>
+                    <button class="action-btn btn-del" onclick="askDeleteProduct(${index})">🗑️ حذف</button>
+                </div>
+            ` : '';
+            list.innerHTML += `
+                <div class="full-product-item">
+                    <img src="${p.img}" alt="${p.name}">
+                    <div class="full-product-info">${p.name}</div>
+                    <div class="full-product-price">قیمت: ${p.price ? Number(p.price).toLocaleString('fa-IR') : 'نامشخص'} تومان</div>
+                    ${actionButtons}
+                </div>
+            `;
+        });
+    }
+
+    function showAddProductForm() {
+        if (!isOwnerMode) return;
+        document.getElementById('addNewProdForm').style.display = 'block';
+        document.getElementById('fullNewProdName').value = "";
+        document.getElementById('fullNewProdPrice').value = "";
+    }
+    function hideAddProductForm() { document.getElementById('addNewProdForm').style.display = 'none'; }
+
+    function openEditProductModal(index) {
+        if (!isOwnerMode) return;
+        editingProductIndex = index;
+        const prod = db[currentCat].products[index];
+        document.getElementById('nameModalTitle').innerText = "تغییر نام محصول";
+        document.getElementById('nameInput').placeholder = "نام جدید...";
+        document.getElementById('nameInput').value = prod.name;
+        document.getElementById('nameInput').type = "text";
+        pendingAction = function(newName) {
+            db[currentCat].products[index].name = newName;
+            document.getElementById('nameModalTitle').innerText = "تغییر قیمت محصول (تومان)";
+            document.getElementById('nameInput').placeholder = "قیمت جدید...";
+            document.getElementById('nameInput').value = prod.price || "";
+            document.getElementById('nameInput').type = "number";
+            pendingAction = function(newPrice) {
+                db[currentCat].products[index].price = newPrice;
+                renderFullpageProducts();
+                saveState();
+                showToast("✅ محصول ویرایش شد. حالا می‌توانید عکس را تغییر دهید.", "#3498db", 3000);
+                document.getElementById('editProdImgInput').click();
+            };
+            document.getElementById('nameModal').style.display = 'flex';
+        };
+        document.getElementById('nameModal').style.display = 'flex';
+    }
+
+    function askDeleteProduct(index) {
+        if (!isOwnerMode) return;
+        pendingAction = function() {
+            db[currentCat].products.splice(index, 1);
+            renderFullpageProducts();
+            saveState();
+            showToast("🗑️ محصول حذف شد", "#e74c3c");
+        };
+        document.getElementById('deleteModal').style.display = 'flex';
+    }
+
+    function closeDeleteModal() { document.getElementById('deleteModal').style.display = 'none'; pendingAction = null; }
+
+    function executeDelete() {
+        if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
+        closeDeleteModal();
+    }
+
+    // ============= ذخیره و لغو =============
+    function saveState() {
+        if (!isOwnerMode) return;
+        try {
+            const savedHistory = localStorage.getItem('radsam_undo_history');
+            let historyArr = [];
+            try { historyArr = savedHistory ? JSON.parse(savedHistory) : []; } catch (e) { historyArr = []; }
+            historyArr.push(JSON.stringify(db));
+            if (historyArr.length > 20) historyArr.shift();
+            localStorage.setItem('radsam_undo_history', JSON.stringify(historyArr));
+            localStorage.setItem('radsam_history', JSON.stringify(db));
+            const msg = document.getElementById('saveMessage');
+            msg.innerText = "✅ با موفقیت ذخیره شد!";
+            msg.style.color = "#155724"; msg.style.backgroundColor = "#d4edda"; msg.style.border = "1px solid #c3e6cb";
+            msg.style.display = 'inline-block';
+            setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        } catch (e) {
+            alert("خطا در ذخیره‌سازی: " + e.message);
+        }
+    }
+
+    function undoSave() {
+        if (!isOwnerMode) return;
+        const savedHistory = localStorage.getItem('radsam_undo_history');
+        let historyArr = [];
+        try { historyArr = savedHistory ? JSON.parse(savedHistory) : []; } catch (e) { historyArr = []; }
+        const msg = document.getElementById('saveMessage');
+        if (historyArr.length > 0) {
+            const previousState = historyArr.pop();
+            db = JSON.parse(previousState);
+            localStorage.setItem('radsam_history', JSON.stringify(db));
+            localStorage.setItem('radsam_undo_history', JSON.stringify(historyArr));
+            renderGallery();
+            if (currentCat && db[currentCat]) { renderFullpageProducts(); }
+            else if (currentCat && !db[currentCat]) { closeFullpage(); }
+            msg.innerText = "↩️ ذخیره لغو شد!";
+            msg.style.color = "#721c24"; msg.style.backgroundColor = "#f8d7da"; msg.style.border = "1px solid #f5c6cb";
+            msg.style.display = 'inline-block';
+            setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        } else {
+            msg.innerText = "❌ تاریخچه‌ای برای لغو وجود ندارد.";
+            msg.style.color = "#721c24"; msg.style.backgroundColor = "#f8d7da"; msg.style.border = "1px solid #f5c6cb";
+            msg.style.display = 'inline-block';
+            setTimeout(() => { msg.style.display = 'none'; }, 3000);
+        }
+    }
+
+    // ============= راه‌اندازی اولیه =============
+    renderGallery();
+    updateNotifications();
+    applyOwnerMode();
+</script>
+</body>
+</html>
