@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Radsam | صنایع چوب</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
         body { font-family: 'Vazirmatn', sans-serif; margin: 0; padding: 0; color: #3e2723; overflow-x: hidden; background-color: #d7ccc8; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" opacity="0.15"><text x="20" y="50" font-size="40">🪚</text><text x="90" y="100" font-size="40">🔨</text><text x="50" y="140" font-size="40">📏</text></svg>'), repeating-linear-gradient(45deg, rgba(93, 64, 55, 0.05) 25%, transparent 25%, transparent 75%, rgba(93, 64, 55, 0.05) 75%, rgba(93, 64, 55, 0.05)); background-size: 150px 150px, 20px 20px; background-attachment: fixed; }
@@ -266,8 +269,21 @@
 <input type="file" id="editProdImgInput" accept="image/*" style="display:none" onchange="openCropper(this, 'edit_prod_img')">
 <input type="file" id="editGroupImgInput" accept="image/*" style="display:none" onchange="openCropper(this, 'edit_group_img')">
 <script>
+    // ============= تنظیمات Firebase =============
+    const firebaseConfig = {
+        apiKey: "AIzaSyDOLUoNdQ4bEbgM4nGkD_a0KX_hao1nXEg",
+        authDomain: "radsam-e28c1.firebaseapp.com",
+        databaseURL: "https://radsam-e28c1-default-rtdb.firebaseio.com",
+        projectId: "radsam-e28c1",
+        storageBucket: "radsam-e28c1.firebasestorage.app",
+        messagingSenderId: "193839259883",
+        appId: "1:193839259883:web:df698d5a2638cd2542deae"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const messagesRef = firebase.database().ref('radsam_messages');
+
     // ============= متغیرهای سراسری =============
-    let db = {};   // ← خالی شروع می‌شود
+    let db = {}; 
     let currentCat = "";
     let uploadMode = "";
     let currentCropImageData = "";
@@ -276,18 +292,18 @@
     let editingProductIndex = -1;
     let editingGroupId = "";
     let currentAdminMsgIndex = -1;
+    let messagesCache = [];
+    let currentChatId = null;
+    let isOwnerMode = false;
+    const OWNER_PASSWORD = "1392";
 
     let scale = 1, lastScale = 1, startX = 0, startY = 0, currentX = 0, currentY = 0, lastX = 0, lastY = 0, initialDistance = 0, isDragging = false;
 
-    // ============= رمز مالک =============
-    const OWNER_PASSWORD = "1392";
-    let isOwnerMode = false;
-
+    // ============= بارگذاری اولیه =============
     (function initOwnerMode() {
         if (sessionStorage.getItem('radsam_owner') === 'true') isOwnerMode = true;
     })();
 
-    // ============= بارگذاری از localStorage =============
     (function loadInitialData() {
         try {
             const savedDB = localStorage.getItem('radsam_history');
@@ -297,7 +313,7 @@
             } else {
                 db = {};
             }
-        } catch (e) { console.error("خطا در بارگذاری داده‌ها:", e); db = {}; }
+        } catch (e) { db = {}; }
     })();
 
     // ============= Toast =============
@@ -363,7 +379,7 @@
         }
     }
 
-    // ============= پیام‌رسانی (کاربر) =============
+    // ============= پیام‌رسانی (Firebase) =============
     function openMessageModal() {
         document.getElementById('senderName').value = "";
         document.getElementById('messageText').value = "";
@@ -376,48 +392,46 @@
         const text = document.getElementById('messageText').value.trim();
         if (!name || !text) { alert("لطفاً نام و متن پیام را وارد کنید."); return; }
 
-        const messages = getMessages();
-        messages.push({
-            id: "msg_" + Date.now(),
+        const btn = event.target;
+        const orig = btn.innerText;
+        btn.disabled = true;
+        btn.innerText = "⏳ در حال ارسال...";
+
+        const msg = {
             name: name,
             text: text,
             date: new Date().toLocaleString('fa-IR'),
             timestamp: Date.now(),
-            replies: [],
-            userRead: true,
+            replies: {},
             adminRead: false
+        };
+
+        messagesRef.push(msg).then(() => {
+            localStorage.setItem('radsam_current_user', name);
+            alert("✅ پیام شما با موفقیت ارسال شد. به‌زودی بررسی می‌شود.");
+            document.getElementById('messageModal').style.display = 'none';
+        }).catch((err) => {
+            alert("❌ خطا در ارسال: " + err.message);
+        }).finally(() => {
+            btn.disabled = false;
+            btn.innerText = orig;
         });
-
-        // ← ذخیره فوری بدون هیچ دکمه‌ای
-        localStorage.setItem('radsam_inbox', JSON.stringify(messages));
-        localStorage.setItem('radsam_current_user', name);
-        updateNotifications();
-
-        alert("✅ پیام شما با موفقیت ذخیره و ارسال شد. به‌زودی بررسی می‌شود.");
-        document.getElementById('messageModal').style.display = 'none';
     }
 
-    function getMessages() {
-        try { return JSON.parse(localStorage.getItem('radsam_inbox') || '[]'); } catch (e) { return []; }
-    }
-    function saveMessages(msgs) {
-        localStorage.setItem('radsam_inbox', JSON.stringify(msgs));
-        updateNotifications();
-    }
-
-    function updateNotifications() {
-        if (!isOwnerMode) {
-            const dot = document.getElementById('adminNotificationDot');
-            if (dot) dot.style.display = 'none';
-            return;
+    messagesRef.on('value', (snapshot) => {
+        const data = snapshot.val() || {};
+        messagesCache = Object.keys(data).map(key => ({
+            id: key,
+            ...data[key]
+        })).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        if (document.getElementById('inboxModal').style.display === 'flex') openInbox();
+        if (document.getElementById('adminChatModal').style.display === 'flex') {
+            const msg = messagesCache.find(m => m.id === currentChatId);
+            if (msg) renderAdminChat();
         }
-        const messages = getMessages();
-        const adminUnread = messages.some(m => m.adminRead === false);
-        const dot = document.getElementById('adminNotificationDot');
-        if (dot) dot.style.display = adminUnread ? 'inline-block' : 'none';
-    }
+        updateNotifications();
+    });
 
-    // ============= پیام‌های کاربر =============
     function openMyMessages() {
         closeMenu();
         const lastName = localStorage.getItem('radsam_current_user') || '';
@@ -431,41 +445,37 @@
         const list = document.getElementById('myMessagesList');
         list.innerHTML = "";
         if (!name) { list.innerHTML = "<p style='text-align:center;color:#888;'>نام خود را وارد کنید.</p>"; return; }
-        const messages = getMessages().filter(m => m.name === name);
-        if (messages.length === 0) { list.innerHTML = "<p style='text-align:center;color:#888;'>پیامی با این نام یافت نشد.</p>"; return; }
-        messages.forEach(msg => {
+        const myMessages = messagesCache.filter(m => m.name === name);
+        if (myMessages.length === 0) { list.innerHTML = "<p style='text-align:center;color:#888;'>پیامی با این نام یافت نشد.</p>"; return; }
+        myMessages.forEach(msg => {
+            const replies = msg.replies ? Object.values(msg.replies) : [];
             list.innerHTML += `<div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:10px;background:#fff;">
                 <div style="font-size:12px;color:#888;">${msg.date}</div>
                 <div class="chat-bubble user" style="margin-top:8px;"><strong>شما:</strong><br>${msg.text}</div>
-                ${(msg.replies || []).map(r => `<div class="chat-bubble admin" style="margin-top:8px;"><strong>${r.sender}:</strong><br>${r.text}<br><small style="color:#666;font-size:11px;">${r.date || ''}</small></div>`).join('')}
+                ${replies.map(r => `<div class="chat-bubble admin" style="margin-top:8px;"><strong>${r.sender}:</strong><br>${r.text}<br><small style="color:#666;font-size:11px;">${r.date || ''}</small></div>`).join('')}
             </div>`;
         });
     }
 
-    // ============= پیام‌ها (مدیر) =============
     function openInbox() {
         if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
         closeMenu();
-        const messages = getMessages();
         const list = document.getElementById('inboxList');
         list.innerHTML = "";
-
-        if (messages.length === 0) {
-            list.innerHTML = "<p style='text-align:center; color:#888; padding:20px;'>هیچ پیامی وجود ندارد.<br><small style='color:#aaa;'>هر پیامی که مشتری بفرستد، به‌طور خودکار اینجا نمایش داده می‌شود.</small></p>";
+        if (messagesCache.length === 0) {
+            list.innerHTML = "<p style='text-align:center; color:#888; padding:20px;'>هیچ پیامی وجود ندارد.</p>";
         } else {
-            const sorted = messages.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-            sorted.forEach((msg) => {
-                const originalIndex = messages.indexOf(msg);
+            messagesCache.forEach((msg) => {
                 const unreadBadge = msg.adminRead === false ? '<span class="badge-new">جدید</span>' : '';
                 const unreadBorder = msg.adminRead === false ? 'border-right:4px solid #e74c3c;' : '';
                 list.innerHTML += `
                     <div class="message-box-item" style="display:flex; align-items:center; justify-content:space-between; border: 1px solid #ddd; ${unreadBorder} padding: 12px; border-radius: 8px; margin-bottom: 10px; background: #fff;">
-                        <div style="cursor:pointer; flex:1; overflow:hidden;" onclick="openAdminChat(${originalIndex})">
+                        <div style="cursor:pointer; flex:1; overflow:hidden;" onclick="openAdminChat('${msg.id}')">
                             <h4 style="margin:0; color:#5d4037;">👤 ${msg.name} ${unreadBadge}</h4>
                             <div style="font-size:13px; color:#666; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${msg.text}</div>
                             <small style="color:#888;">${msg.date}</small>
                         </div>
-                        <button onclick="deleteConversation(${originalIndex})" style="background:#e74c3c;color:white;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-family:'Vazirmatn';font-weight:bold;font-size:13px;margin-right:8px;">🗑️ حذف</button>
+                        <button onclick="deleteConversation('${msg.id}')" style="background:#e74c3c;color:white;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-family:'Vazirmatn';font-weight:bold;font-size:13px;margin-right:8px;">🗑️ حذف</button>
                     </div>
                 `;
             });
@@ -473,65 +483,73 @@
         document.getElementById('inboxModal').style.display = 'flex';
     }
 
-    function openAdminChat(index) {
+    function openAdminChat(msgId) {
         if (!isOwnerMode) return;
-        currentAdminMsgIndex = index;
-        const messages = getMessages();
-        const msg = messages[index];
+        currentChatId = msgId;
+        const msg = messagesCache.find(m => m.id === msgId);
+        if (!msg) return;
         document.getElementById('adminChatTitle').innerText = "💬 گفتگو با " + msg.name;
-        msg.adminRead = true;
-        saveMessages(messages);
-        const list = document.getElementById('adminChatList');
-        list.innerHTML = `<div class="chat-bubble user"><strong>${msg.name}:</strong><br>${msg.text}</div>`;
-        (msg.replies || []).forEach(r => {
-            list.innerHTML += `<div class="chat-bubble admin"><strong>${r.sender}:</strong><br>${r.text}</div>`;
-        });
+        messagesRef.child(msgId).update({ adminRead: true });
+        renderAdminChat();
         document.getElementById('inboxModal').style.display = 'none';
         document.getElementById('adminChatModal').style.display = 'flex';
     }
 
-    function sendAdminChat() {
-        if (!isOwnerMode) return;
-        const text = document.getElementById('adminChatInput').value.trim();
-        if (!text) return;
-        const messages = getMessages();
-        if (!messages[currentAdminMsgIndex].replies) messages[currentAdminMsgIndex].replies = [];
-        messages[currentAdminMsgIndex].replies.push({ sender: "پشتیبان", text, date: new Date().toLocaleString('fa-IR'), userRead: false });
-        messages[currentAdminMsgIndex].adminRead = true;
-        saveMessages(messages);
-        document.getElementById('adminChatInput').value = "";
-        openAdminChat(currentAdminMsgIndex);
+    function renderAdminChat() {
+        const msg = messagesCache.find(m => m.id === currentChatId);
+        if (!msg) return;
+        const list = document.getElementById('adminChatList');
+        const replies = msg.replies ? Object.values(msg.replies).sort((a,b) => (a.timestamp||0) - (b.timestamp||0)) : [];
+        list.innerHTML = `<div class="chat-bubble user"><strong>${msg.name}:</strong><br>${msg.text}</div>`;
+        replies.forEach(r => {
+            list.innerHTML += `<div class="chat-bubble admin"><strong>${r.sender}:</strong><br>${r.text}<br><small style="color:#666;font-size:10px;">${r.date || ''}</small></div>`;
+        });
     }
 
-    function deleteConversation(index) {
+    function sendAdminChat() {
+        if (!isOwnerMode || !currentChatId) return;
+        const text = document.getElementById('adminChatInput').value.trim();
+        if (!text) return;
+        const reply = { sender: "پشتیبان", text: text, date: new Date().toLocaleString('fa-IR'), timestamp: Date.now() };
+        messagesRef.child(currentChatId + '/replies').push(reply);
+        messagesRef.child(currentChatId).update({ adminRead: true });
+        document.getElementById('adminChatInput').value = "";
+    }
+
+    function deleteConversation(msgId) {
         if (!isOwnerMode) return;
         if (!confirm("آیا از حذف این گفتگو مطمئن هستید؟")) return;
-        const messages = getMessages();
-        messages.splice(index, 1);
-        saveMessages(messages);
-        openInbox();
+        messagesRef.child(msgId).remove();
         showToast("🗑️ گفتگو حذف شد", "#e74c3c");
     }
 
     function deleteCurrentChat() {
-        if (!isOwnerMode || currentAdminMsgIndex < 0) return;
+        if (!isOwnerMode || !currentChatId) return;
         if (!confirm("آیا از حذف این گفتگو مطمئن هستید؟")) return;
-        const messages = getMessages();
-        messages.splice(currentAdminMsgIndex, 1);
-        saveMessages(messages);
+        messagesRef.child(currentChatId).remove();
         document.getElementById('adminChatModal').style.display = 'none';
-        currentAdminMsgIndex = -1;
+        currentChatId = null;
         showToast("🗑️ گفتگو حذف شد", "#e74c3c");
     }
-          </script>
-          <script>
+
+    function updateNotifications() {
+        if (!isOwnerMode) {
+            const dot = document.getElementById('adminNotificationDot');
+            if (dot) dot.style.display = 'none';
+            return;
+        }
+        const unread = messagesCache.some(m => m.adminRead === false);
+        const dot = document.getElementById('adminNotificationDot');
+        if (dot) dot.style.display = unread ? 'inline-block' : 'none';
+    }
+                </script>
+                <script>
     // ============= رندر گالری =============
     function renderGallery() {
         const gallery = document.getElementById('mainGallery');
         gallery.innerHTML = "";
         const keys = Object.keys(db);
 
-        // اگر هیچ گروهی وجود ندارد
         if (keys.length === 0) {
             const msg = isOwnerMode
                 ? "🪵 گالری خالی است. از دکمه «➕ افزودن گروه» پایین استفاده کنید تا اولین دسته را بسازید."
@@ -744,194 +762,194 @@
         document.getElementById('nameModal').style.display = 'none';
         if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(val); }
     }
-          </script>
-          <script>
-    // ============= مدیریت گروه =============
-    function showGroupNameModal() {
-        if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
-        showNameModal("نام گروه جدید", "مثلاً: میزهای چوبی", function(name) {
-            tempGroupData = { title: name };
-            document.getElementById('productUploadInput').click();
-        });
-    }
+                </script>
+                    <script>
+        // ============= مدیریت گروه =============
+        function showGroupNameModal() {
+            if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
+            showNameModal("نام گروه جدید", "مثلاً: میزهای چوبی", function(name) {
+                tempGroupData = { title: name };
+                document.getElementById('productUploadInput').click();
+            });
+        }
 
-    function openEditGroupModal(catId) {
-        if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
-        editingGroupId = catId;
-        document.getElementById('editGroupNameInput').value = db[catId].title;
-        document.getElementById('editGroupModal').style.display = 'flex';
-    }
+        function openEditGroupModal(catId) {
+            if (!isOwnerMode) { showToast("⛔ دسترسی فقط برای مالک", "#e74c3c"); return; }
+            editingGroupId = catId;
+            document.getElementById('editGroupNameInput').value = db[catId].title;
+            document.getElementById('editGroupModal').style.display = 'flex';
+        }
 
-    function closeEditGroupModal() { document.getElementById('editGroupModal').style.display = 'none'; }
+        function closeEditGroupModal() { document.getElementById('editGroupModal').style.display = 'none'; }
 
-    function saveGroupEdit() {
-        if (!isOwnerMode) return;
-        const newName = document.getElementById('editGroupNameInput').value.trim();
-        if (!newName) { alert("نام نمی‌تواند خالی باشد."); return; }
-        db[editingGroupId].title = newName;
-        renderGallery();
-        saveState();
-        closeEditGroupModal();
-        showToast("✅ نام گروه ویرایش شد", "#00b894");
-    }
-
-    function askDeleteGroup() {
-        if (!isOwnerMode) return;
-        pendingAction = function() {
-            delete db[editingGroupId];
+        function saveGroupEdit() {
+            if (!isOwnerMode) return;
+            const newName = document.getElementById('editGroupNameInput').value.trim();
+            if (!newName) { alert("نام نمی‌تواند خالی باشد."); return; }
+            db[editingGroupId].title = newName;
             renderGallery();
             saveState();
             closeEditGroupModal();
-            showToast("🗑️ گروه حذف شد", "#e74c3c");
-        };
-        document.getElementById('deleteModal').style.display = 'flex';
-    }
-
-    // ============= تمام محصولات =============
-    function openFullpage(catId) {
-        currentCat = catId;
-        document.getElementById('fullpageTitle').innerText = "تمام محصولات (" + db[catId].title + ")";
-        renderFullpageProducts();
-        hideAddProductForm();
-        document.getElementById('productsFullpage').style.display = 'flex';
-    }
-
-    function closeFullpage() { document.getElementById('productsFullpage').style.display = 'none'; }
-
-    function renderFullpageProducts() {
-        const list = document.getElementById('fullpageList');
-        list.innerHTML = "";
-
-        if (isOwnerMode) {
-            list.innerHTML += `<button class="add-prod-full-btn" onclick="showAddProductForm()">➕ افزودن محصول جدید</button>`;
+            showToast("✅ نام گروه ویرایش شد", "#00b894");
         }
 
-        if (!db[currentCat] || !db[currentCat].products || db[currentCat].products.length === 0) {
-            list.innerHTML += `<div class="empty-message">هنوز محصولی در این گروه نیست.</div>`;
-            return;
-        }
-
-        db[currentCat].products.forEach((p, index) => {
-            const actionButtons = isOwnerMode ? `
-                <div class="action-buttons">
-                    <button class="action-btn btn-edit" onclick="openEditProductModal(${index})">✏️ ویرایش</button>
-                    <button class="action-btn btn-del" onclick="askDeleteProduct(${index})">🗑️ حذف</button>
-                </div>
-            ` : '';
-            list.innerHTML += `
-                <div class="full-product-item">
-                    <img src="${p.img}" alt="${p.name}">
-                    <div class="full-product-info">${p.name}</div>
-                    <div class="full-product-price">قیمت: ${p.price ? Number(p.price).toLocaleString('fa-IR') : 'نامشخص'} تومان</div>
-                    ${actionButtons}
-                </div>
-            `;
-        });
-    }
-
-    function showAddProductForm() {
-        if (!isOwnerMode) return;
-        document.getElementById('addNewProdForm').style.display = 'block';
-        document.getElementById('fullNewProdName').value = "";
-        document.getElementById('fullNewProdPrice').value = "";
-    }
-    function hideAddProductForm() { document.getElementById('addNewProdForm').style.display = 'none'; }
-
-    function openEditProductModal(index) {
-        if (!isOwnerMode) return;
-        editingProductIndex = index;
-        const prod = db[currentCat].products[index];
-        document.getElementById('nameModalTitle').innerText = "تغییر نام محصول";
-        document.getElementById('nameInput').placeholder = "نام جدید...";
-        document.getElementById('nameInput').value = prod.name;
-        document.getElementById('nameInput').type = "text";
-        pendingAction = function(newName) {
-            db[currentCat].products[index].name = newName;
-            document.getElementById('nameModalTitle').innerText = "تغییر قیمت محصول (تومان)";
-            document.getElementById('nameInput').placeholder = "قیمت جدید...";
-            document.getElementById('nameInput').value = prod.price || "";
-            document.getElementById('nameInput').type = "number";
-            pendingAction = function(newPrice) {
-                db[currentCat].products[index].price = newPrice;
-                renderFullpageProducts();
+        function askDeleteGroup() {
+            if (!isOwnerMode) return;
+            pendingAction = function() {
+                delete db[editingGroupId];
+                renderGallery();
                 saveState();
-                showToast("✅ محصول ویرایش شد. حالا می‌توانید عکس را تغییر دهید.", "#3498db", 3000);
-                document.getElementById('editProdImgInput').click();
+                closeEditGroupModal();
+                showToast("🗑️ گروه حذف شد", "#e74c3c");
+            };
+            document.getElementById('deleteModal').style.display = 'flex';
+        }
+
+        // ============= تمام محصولات =============
+        function openFullpage(catId) {
+            currentCat = catId;
+            document.getElementById('fullpageTitle').innerText = "تمام محصولات (" + db[catId].title + ")";
+            renderFullpageProducts();
+            hideAddProductForm();
+            document.getElementById('productsFullpage').style.display = 'flex';
+        }
+
+        function closeFullpage() { document.getElementById('productsFullpage').style.display = 'none'; }
+
+        function renderFullpageProducts() {
+            const list = document.getElementById('fullpageList');
+            list.innerHTML = "";
+
+            if (isOwnerMode) {
+                list.innerHTML += `<button class="add-prod-full-btn" onclick="showAddProductForm()">➕ افزودن محصول جدید</button>`;
+            }
+
+            if (!db[currentCat] || !db[currentCat].products || db[currentCat].products.length === 0) {
+                list.innerHTML += `<div class="empty-message">هنوز محصولی در این گروه نیست.</div>`;
+                return;
+            }
+
+            db[currentCat].products.forEach((p, index) => {
+                const actionButtons = isOwnerMode ? `
+                    <div class="action-buttons">
+                        <button class="action-btn btn-edit" onclick="openEditProductModal(${index})">✏️ ویرایش</button>
+                        <button class="action-btn btn-del" onclick="askDeleteProduct(${index})">🗑️ حذف</button>
+                    </div>
+                ` : '';
+                list.innerHTML += `
+                    <div class="full-product-item">
+                        <img src="${p.img}" alt="${p.name}">
+                        <div class="full-product-info">${p.name}</div>
+                        <div class="full-product-price">قیمت: ${p.price ? Number(p.price).toLocaleString('fa-IR') : 'نامشخص'} تومان</div>
+                        ${actionButtons}
+                    </div>
+                `;
+            });
+        }
+
+        function showAddProductForm() {
+            if (!isOwnerMode) return;
+            document.getElementById('addNewProdForm').style.display = 'block';
+            document.getElementById('fullNewProdName').value = "";
+            document.getElementById('fullNewProdPrice').value = "";
+        }
+        function hideAddProductForm() { document.getElementById('addNewProdForm').style.display = 'none'; }
+
+        function openEditProductModal(index) {
+            if (!isOwnerMode) return;
+            editingProductIndex = index;
+            const prod = db[currentCat].products[index];
+            document.getElementById('nameModalTitle').innerText = "تغییر نام محصول";
+            document.getElementById('nameInput').placeholder = "نام جدید...";
+            document.getElementById('nameInput').value = prod.name;
+            document.getElementById('nameInput').type = "text";
+            pendingAction = function(newName) {
+                db[currentCat].products[index].name = newName;
+                document.getElementById('nameModalTitle').innerText = "تغییر قیمت محصول (تومان)";
+                document.getElementById('nameInput').placeholder = "قیمت جدید...";
+                document.getElementById('nameInput').value = prod.price || "";
+                document.getElementById('nameInput').type = "number";
+                pendingAction = function(newPrice) {
+                    db[currentCat].products[index].price = newPrice;
+                    renderFullpageProducts();
+                    saveState();
+                    showToast("✅ محصول ویرایش شد. حالا می‌توانید عکس را تغییر دهید.", "#3498db", 3000);
+                    document.getElementById('editProdImgInput').click();
+                };
+                document.getElementById('nameModal').style.display = 'flex';
             };
             document.getElementById('nameModal').style.display = 'flex';
-        };
-        document.getElementById('nameModal').style.display = 'flex';
-    }
+        }
 
-    function askDeleteProduct(index) {
-        if (!isOwnerMode) return;
-        pendingAction = function() {
-            db[currentCat].products.splice(index, 1);
-            renderFullpageProducts();
-            saveState();
-            showToast("🗑️ محصول حذف شد", "#e74c3c");
-        };
-        document.getElementById('deleteModal').style.display = 'flex';
-    }
+        function askDeleteProduct(index) {
+            if (!isOwnerMode) return;
+            pendingAction = function() {
+                db[currentCat].products.splice(index, 1);
+                renderFullpageProducts();
+                saveState();
+                showToast("🗑️ محصول حذف شد", "#e74c3c");
+            };
+            document.getElementById('deleteModal').style.display = 'flex';
+        }
 
-    function closeDeleteModal() { document.getElementById('deleteModal').style.display = 'none'; pendingAction = null; }
+        function closeDeleteModal() { document.getElementById('deleteModal').style.display = 'none'; pendingAction = null; }
 
-    function executeDelete() {
-        if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
-        closeDeleteModal();
-    }
+        function executeDelete() {
+            if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
+            closeDeleteModal();
+        }
 
-    // ============= ذخیره و لغو =============
-    function saveState() {
-        if (!isOwnerMode) return;
-        try {
+        // ============= ذخیره و لغو =============
+        function saveState() {
+            if (!isOwnerMode) return;
+            try {
+                const savedHistory = localStorage.getItem('radsam_undo_history');
+                let historyArr = [];
+                try { historyArr = savedHistory ? JSON.parse(savedHistory) : []; } catch (e) { historyArr = []; }
+                historyArr.push(JSON.stringify(db));
+                if (historyArr.length > 20) historyArr.shift();
+                localStorage.setItem('radsam_undo_history', JSON.stringify(historyArr));
+                localStorage.setItem('radsam_history', JSON.stringify(db));
+                const msg = document.getElementById('saveMessage');
+                msg.innerText = "✅ با موفقیت ذخیره شد!";
+                msg.style.color = "#155724"; msg.style.backgroundColor = "#d4edda"; msg.style.border = "1px solid #c3e6cb";
+                msg.style.display = 'inline-block';
+                setTimeout(() => { msg.style.display = 'none'; }, 3000);
+            } catch (e) {
+                alert("خطا در ذخیره‌سازی: " + e.message);
+            }
+        }
+
+        function undoSave() {
+            if (!isOwnerMode) return;
             const savedHistory = localStorage.getItem('radsam_undo_history');
             let historyArr = [];
             try { historyArr = savedHistory ? JSON.parse(savedHistory) : []; } catch (e) { historyArr = []; }
-            historyArr.push(JSON.stringify(db));
-            if (historyArr.length > 20) historyArr.shift();
-            localStorage.setItem('radsam_undo_history', JSON.stringify(historyArr));
-            localStorage.setItem('radsam_history', JSON.stringify(db));
             const msg = document.getElementById('saveMessage');
-            msg.innerText = "✅ با موفقیت ذخیره شد!";
-            msg.style.color = "#155724"; msg.style.backgroundColor = "#d4edda"; msg.style.border = "1px solid #c3e6cb";
-            msg.style.display = 'inline-block';
-            setTimeout(() => { msg.style.display = 'none'; }, 3000);
-        } catch (e) {
-            alert("خطا در ذخیره‌سازی: " + e.message);
+            if (historyArr.length > 0) {
+                const previousState = historyArr.pop();
+                db = JSON.parse(previousState);
+                localStorage.setItem('radsam_history', JSON.stringify(db));
+                localStorage.setItem('radsam_undo_history', JSON.stringify(historyArr));
+                renderGallery();
+                if (currentCat && db[currentCat]) { renderFullpageProducts(); }
+                else if (currentCat && !db[currentCat]) { closeFullpage(); }
+                msg.innerText = "↩️ ذخیره لغو شد!";
+                msg.style.color = "#721c24"; msg.style.backgroundColor = "#f8d7da"; msg.style.border = "1px solid #f5c6cb";
+                msg.style.display = 'inline-block';
+                setTimeout(() => { msg.style.display = 'none'; }, 3000);
+            } else {
+                msg.innerText = "❌ تاریخچه‌ای برای لغو وجود ندارد.";
+                msg.style.color = "#721c24"; msg.style.backgroundColor = "#f8d7da"; msg.style.border = "1px solid #f5c6cb";
+                msg.style.display = 'inline-block';
+                setTimeout(() => { msg.style.display = 'none'; }, 3000);
+            }
         }
-    }
 
-    function undoSave() {
-        if (!isOwnerMode) return;
-        const savedHistory = localStorage.getItem('radsam_undo_history');
-        let historyArr = [];
-        try { historyArr = savedHistory ? JSON.parse(savedHistory) : []; } catch (e) { historyArr = []; }
-        const msg = document.getElementById('saveMessage');
-        if (historyArr.length > 0) {
-            const previousState = historyArr.pop();
-            db = JSON.parse(previousState);
-            localStorage.setItem('radsam_history', JSON.stringify(db));
-            localStorage.setItem('radsam_undo_history', JSON.stringify(historyArr));
-            renderGallery();
-            if (currentCat && db[currentCat]) { renderFullpageProducts(); }
-            else if (currentCat && !db[currentCat]) { closeFullpage(); }
-            msg.innerText = "↩️ ذخیره لغو شد!";
-            msg.style.color = "#721c24"; msg.style.backgroundColor = "#f8d7da"; msg.style.border = "1px solid #f5c6cb";
-            msg.style.display = 'inline-block';
-            setTimeout(() => { msg.style.display = 'none'; }, 3000);
-        } else {
-            msg.innerText = "❌ تاریخچه‌ای برای لغو وجود ندارد.";
-            msg.style.color = "#721c24"; msg.style.backgroundColor = "#f8d7da"; msg.style.border = "1px solid #f5c6cb";
-            msg.style.display = 'inline-block';
-            setTimeout(() => { msg.style.display = 'none'; }, 3000);
-        }
-    }
-
-    // ============= راه‌اندازی اولیه =============
-    renderGallery();
-    updateNotifications();
-    applyOwnerMode();
-</script>
+        // ============= راه‌اندازی اولیه =============
+        renderGallery();
+        updateNotifications();
+        applyOwnerMode();
+    </script>
 </body>
 </html>
